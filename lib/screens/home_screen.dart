@@ -30,20 +30,62 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            TextField(
+              onChanged: c.setSearchQuery,
+              style: const TextStyle(color: Colors.white),
+              decoration: InputDecoration(
+                hintText: 'Search recipes...',
+                hintStyle: const TextStyle(color: Color(0xFF9AA5A0)),
+                prefixIcon: const Icon(Icons.search, color: Color(0xFF9AA5A0)),
+                filled: true,
+                fillColor: const Color(0xFF111827),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFF202B3D)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFF202B3D)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(12),
+                  borderSide: const BorderSide(color: Color(0xFFF97316)),
+                ),
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              ),
+            ),
+            const SizedBox(height: 16),
             SizedBox(
               height: 40,
               child: Obx(
                 () {
-                  // Read the observable here first — reading it only inside
-                  // the ListView builder is the GetX "improper use" error.
+                  // Read the observables here first — reading them only
+                  // inside the ListView builder is the GetX "improper use" error.
                   final selected = c.selectedCategory.value;
+                  final showFavorites = c.showFavoritesOnly.value;
                   final categories = c.categories;
                   return ListView.separated(
                     scrollDirection: Axis.horizontal,
-                    itemCount: categories.length,
+                    itemCount: categories.length + 1,
                     separatorBuilder: (_, __) => const SizedBox(width: 8),
                     itemBuilder: (_, i) {
-                      final category = categories[i];
+                      if (i == 0) {
+                        return ChoiceChip(
+                          label: const Text('Favorites'),
+                          selected: showFavorites,
+                          onSelected: (_) => c.toggleFavoritesOnly(),
+                          selectedColor: const Color(0xFFF97316),
+                          labelStyle: TextStyle(
+                            color: showFavorites
+                                ? Colors.white
+                                : const Color(0xFF9AA5A0),
+                          ),
+                          backgroundColor: const Color(0xFF111827),
+                          side: const BorderSide(color: Color(0xFF202B3D)),
+                        );
+                      }
+                      final category = categories[i - 1];
                       final isSelected = selected == category;
                       return ChoiceChip(
                         label: Text(category),
@@ -51,7 +93,9 @@ class HomeScreen extends StatelessWidget {
                         onSelected: (_) => c.selectCategory(category),
                         selectedColor: const Color(0xFFF97316),
                         labelStyle: TextStyle(
-                          color: isSelected ? Colors.white : const Color(0xFF9AA5A0),
+                          color: isSelected
+                              ? Colors.white
+                              : const Color(0xFF9AA5A0),
                         ),
                         backgroundColor: const Color(0xFF111827),
                         side: const BorderSide(color: Color(0xFF202B3D)),
@@ -66,6 +110,15 @@ class HomeScreen extends StatelessWidget {
               child: Obx(
                 () {
                   final list = c.filtered;
+                  if (list.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        'No recipes found',
+                        style:
+                            TextStyle(color: Color(0xFF9AA5A0), fontSize: 16),
+                      ),
+                    );
+                  }
                   return ListView.separated(
                     itemCount: list.length,
                     separatorBuilder: (_, __) => const SizedBox(height: 12),

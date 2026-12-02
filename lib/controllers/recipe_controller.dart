@@ -1,7 +1,11 @@
 import 'package:get/get.dart';
+import 'package:get_storage/get_storage.dart';
 import '../models/recipe.dart';
 
 class RecipeController extends GetxController {
+  final _storage = GetStorage();
+  static const _favoritesKey = 'favorite_recipe_ids';
+
   final recipes = <Recipe>[
     const Recipe(
       id: '1',
@@ -52,14 +56,50 @@ class RecipeController extends GetxController {
 
   final categories = ['All', 'Pakistani', 'Italian', 'Breakfast', 'Salads', 'Mexican'];
   final selectedCategory = 'All'.obs;
+  final searchQuery = ''.obs;
+  final showFavoritesOnly = false.obs;
 
+  @override
+  void onInit() {
+    super.onInit();
+    // Favorites saved earlier come back on restart.
+    final saved = _storage.read<List>(_favoritesKey);
+    if (saved != null && saved.isNotEmpty) {
+      final ids = saved.map((e) => e.toString()).toSet();
+      for (var i = 0; i < recipes.length; i++) {
+        if (ids.contains(recipes[i].id)) {
+          recipes[i] = recipes[i].copyWith(isFavorite: true);
+        }
+      }
+    }
+  }
+
+  /// Category + search + favorites, all combined.
   List<Recipe> get filtered {
-    if (selectedCategory.value == 'All') return recipes;
-    return recipes.where((r) => r.category == selectedCategory.value).toList();
+    var list = recipes.toList();
+    if (showFavoritesOnly.value) {
+      list = list.where((r) => r.isFavorite).toList();
+    }
+    if (selectedCategory.value != 'All') {
+      list = list.where((r) => r.category == selectedCategory.value).toList();
+    }
+    final query = searchQuery.value.trim().toLowerCase();
+    if (query.isNotEmpty) {
+      list = list.where((r) => r.name.toLowerCase().contains(query)).toList();
+    }
+    return list;
   }
 
   void selectCategory(String category) {
     selectedCategory.value = category;
+  }
+
+  void setSearchQuery(String query) {
+    searchQuery.value = query;
+  }
+
+  void toggleFavoritesOnly() {
+    showFavoritesOnly.value = !showFavoritesOnly.value;
   }
 
   void toggleFavorite(String id) {
@@ -67,6 +107,14 @@ class RecipeController extends GetxController {
     if (index == -1) return;
     recipes[index] = recipes[index].copyWith(
       isFavorite: !recipes[index].isFavorite,
+    );
+    _saveFavorites();
+  }
+
+  void _saveFavorites() {
+    _storage.write(
+      _favoritesKey,
+      recipes.where((r) => r.isFavorite).map((r) => r.id).toList(),
     );
   }
 }
