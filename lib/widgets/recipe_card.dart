@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../controllers/recipe_controller.dart';
 import '../models/recipe.dart';
+import '../screens/recipe_detail_screen.dart';
 
 class RecipeCard extends StatelessWidget {
   final Recipe recipe;
@@ -11,7 +12,10 @@ class RecipeCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = Get.find<RecipeController>();
-    return Card(
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: () => Get.to(() => RecipeDetailScreen(recipe: recipe)),
+      child: Card(
       color: const Color(0xFF111827),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(12),
@@ -50,6 +54,7 @@ class RecipeCard extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

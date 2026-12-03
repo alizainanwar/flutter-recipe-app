@@ -72,6 +72,20 @@ void main() {
     expect(find.text('Pasta Alfredo'), findsNothing);
   });
 
+  testWidgets('tapping a recipe opens its detail screen', (tester) async {
+    await tester.pumpWidget(const RecipeApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Chicken Biryani'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ingredients'), findsOneWidget);
+    expect(find.text('Steps'), findsOneWidget);
+    expect(find.text('Chicken 500g'), findsOneWidget);
+    expect(find.text('Marinate the chicken with yogurt and spices.'),
+        findsOneWidget);
+    expect(find.text('45 min'), findsOneWidget);
+    expect(find.text('4 servings'), findsOneWidget);
+  });
+
   testWidgets('favorite survives a restart', (tester) async {
     await tester.pumpWidget(const RecipeApp());
     await tester.pumpAndSettle();
