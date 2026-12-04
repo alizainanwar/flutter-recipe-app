@@ -17,24 +17,21 @@ class RecipeDetailScreen extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: const Color(0xFF0B0F19),
         foregroundColor: Colors.white,
-        title: Text(recipe.name),
         actions: [
-          Obx(
-            () {
-              // Read the observable here first, then use the plain value.
-              final current = c.recipes.firstWhere((r) => r.id == recipe.id);
-              final isFavorite = current.isFavorite;
-              return IconButton(
-                onPressed: () => c.toggleFavorite(recipe.id),
-                icon: Icon(
-                  isFavorite ? Icons.favorite : Icons.favorite_border,
-                  color: isFavorite
-                      ? const Color(0xFFF97316)
-                      : const Color(0xFF9AA5A0),
-                ),
-              );
-            },
-          ),
+          Obx(() {
+            // Read the observable here first, then use the plain value.
+            final current = c.recipes.firstWhere((r) => r.id == recipe.id);
+            final isFavorite = current.isFavorite;
+            return IconButton(
+              onPressed: () => c.toggleFavorite(recipe.id),
+              icon: Icon(
+                isFavorite ? Icons.favorite : Icons.favorite_border,
+                color: isFavorite
+                    ? const Color(0xFFF97316)
+                    : const Color(0xFF9AA5A0),
+              ),
+            );
+          }),
         ],
       ),
       body: SingleChildScrollView(
@@ -77,10 +74,7 @@ class RecipeDetailScreen extends StatelessWidget {
                   children: [
                     const Text(
                       '•  ',
-                      style: TextStyle(
-                        color: Color(0xFFF97316),
-                        fontSize: 15,
-                      ),
+                      style: TextStyle(color: Color(0xFFF97316), fontSize: 15),
                     ),
                     Expanded(
                       child: Text(

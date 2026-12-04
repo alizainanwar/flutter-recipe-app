@@ -13,15 +13,15 @@ void main() {
     // GetStorage needs path_provider mocked in tests.
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
-      const MethodChannel('plugins.flutter.io/path_provider'),
-      (MethodCall methodCall) async {
-        if (methodCall.method == 'getApplicationDocumentsDirectory') {
-          final dir = await Directory.systemTemp.createTemp();
-          return dir.path;
-        }
-        return null;
-      },
-    );
+          const MethodChannel('plugins.flutter.io/path_provider'),
+          (MethodCall methodCall) async {
+            if (methodCall.method == 'getApplicationDocumentsDirectory') {
+              final dir = await Directory.systemTemp.createTemp();
+              return dir.path;
+            }
+            return null;
+          },
+        );
     await GetStorage.init();
   });
 
@@ -60,8 +60,7 @@ void main() {
     expect(find.text('Pasta Alfredo'), findsNothing);
   });
 
-  testWidgets('Favorites filter shows only favorited recipes',
-      (tester) async {
+  testWidgets('Favorites filter shows only favorited recipes', (tester) async {
     await tester.pumpWidget(const RecipeApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.favorite_border).first);
@@ -80,8 +79,10 @@ void main() {
     expect(find.text('Ingredients'), findsOneWidget);
     expect(find.text('Steps'), findsOneWidget);
     expect(find.text('Chicken 500g'), findsOneWidget);
-    expect(find.text('Marinate the chicken with yogurt and spices.'),
-        findsOneWidget);
+    expect(
+      find.text('Marinate the chicken with yogurt and spices.'),
+      findsOneWidget,
+    );
     expect(find.text('45 min'), findsOneWidget);
     expect(find.text('4 servings'), findsOneWidget);
   });
