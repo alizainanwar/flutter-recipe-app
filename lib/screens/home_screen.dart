@@ -108,7 +108,34 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 16),
             Expanded(
               child: Obx(() {
+                // Read the observables here first — reading them only
+                // inside the ListView builder is the GetX "improper use" error.
                 final list = c.filtered;
+                final searching = c.isSearching.value;
+                final error = c.liveError.value;
+                final hasQuery = c.searchQuery.value.trim().isNotEmpty;
+                if (hasQuery && searching) {
+                  return const Center(
+                    child: CircularProgressIndicator(
+                      color: Color(0xFFF97316),
+                    ),
+                  );
+                }
+                if (hasQuery && error.isNotEmpty) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        error,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0xFF9AA5A0),
+                          fontSize: 16,
+                        ),
+                      ),
+                    ),
+                  );
+                }
                 if (list.isEmpty) {
                   return const Center(
                     child: Text(

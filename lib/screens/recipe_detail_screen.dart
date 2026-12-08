@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../controllers/recipe_controller.dart';
 import '../models/recipe.dart';
 import '../widgets/info_chip.dart';
@@ -20,8 +21,7 @@ class RecipeDetailScreen extends StatelessWidget {
         actions: [
           Obx(() {
             // Read the observable here first, then use the plain value.
-            final current = c.recipes.firstWhere((r) => r.id == recipe.id);
-            final isFavorite = current.isFavorite;
+            final isFavorite = c.isFavorite(recipe.id);
             return IconButton(
               onPressed: () => c.toggleFavorite(recipe.id),
               icon: Icon(
@@ -39,6 +39,19 @@ class RecipeDetailScreen extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (recipe.imageUrl != null) ...[
+              ClipRRect(
+                borderRadius: BorderRadius.circular(12),
+                child: Image.network(
+                  recipe.imageUrl!,
+                  width: double.infinity,
+                  height: 200,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
             Text(
               recipe.name,
               style: const TextStyle(
@@ -53,16 +66,38 @@ class RecipeDetailScreen extends StatelessWidget {
               runSpacing: 8,
               children: [
                 InfoChip(icon: Icons.category, label: recipe.category),
-                InfoChip(
-                  icon: Icons.access_time,
-                  label: '${recipe.timeMinutes} min',
-                ),
-                InfoChip(
-                  icon: Icons.people,
-                  label: '${recipe.servings} servings',
-                ),
+                if (recipe.timeMinutes > 0)
+                  InfoChip(
+                    icon: Icons.access_time,
+                    label: '${recipe.timeMinutes} min',
+                  ),
+                if (recipe.servings > 0)
+                  InfoChip(
+                    icon: Icons.people,
+                    label: '${recipe.servings} servings',
+                  ),
               ],
             ),
+            if (recipe.youtubeUrl != null) ...[
+              const SizedBox(height: 16),
+              OutlinedButton.icon(
+                onPressed: () => launchUrl(
+                  Uri.parse(recipe.youtubeUrl!),
+                  mode: LaunchMode.externalApplication,
+                ),
+                icon: const Icon(
+                  Icons.play_circle_fill,
+                  color: Color(0xFFF97316),
+                ),
+                label: const Text(
+                  'Watch on YouTube',
+                  style: TextStyle(color: Colors.white),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Color(0xFF202B3D)),
+                ),
+              ),
+            ],
             const SizedBox(height: 24),
             const _SectionTitle('Ingredients'),
             const SizedBox(height: 8),

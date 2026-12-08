@@ -4,9 +4,29 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_recipe_app/controllers/recipe_controller.dart';
 import 'package:flutter_recipe_app/main.dart';
+import 'package:flutter_recipe_app/services/mealdb_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+import 'package:http/http.dart' as http;
+import 'package:http/testing.dart';
+
+/// Pretends to be TheMealDB so the search test never hits the live API.
+Future<http.Response> _fakeMealDb(http.Request request) async {
+  final query = request.url.queryParameters['s']?.toLowerCase() ?? '';
+  if (query.contains('biryani')) {
+    return http.Response(
+      '{"meals": [{"idMeal": "52805", "strMeal": "Chicken Biryani", '
+      '"strCategory": "Chicken", "strArea": "Indian", '
+      '"strInstructions": "Mix the spices.", '
+      '"strMealThumb": "https://example.com/biryani.jpg", '
+      '"strYoutube": "", "strIngredient1": "Chicken", '
+      '"strMeasure1": "500g"}]}',
+      200,
+    );
+  }
+  return http.Response('{"meals": null}', 200);
+}
 
 void main() {
   setUpAll(() async {
@@ -27,7 +47,12 @@ void main() {
 
   setUp(() {
     GetStorage().remove('favorite_recipe_ids');
-    Get.put(RecipeController());
+    GetStorage().remove('favorite_mealdb_recipes');
+    Get.put(
+      RecipeController(
+        mealDbService: MealDbService(client: MockClient(_fakeMealDb)),
+      ),
+    );
   });
 
   tearDown(() {
@@ -51,10 +76,12 @@ void main() {
     expect(find.text('Chicken Biryani'), findsNothing);
   });
 
-  testWidgets('search filters recipes by name', (tester) async {
+  testWidgets('search finds live recipes by name', (tester) async {
     await tester.pumpWidget(const RecipeApp());
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'biryani');
+    // Live search is debounced (500ms) — let the timer fire, then settle.
+    await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
     expect(find.text('Chicken Biryani'), findsOneWidget);
     expect(find.text('Pasta Alfredo'), findsNothing);
