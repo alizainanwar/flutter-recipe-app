@@ -1,14 +1,15 @@
 # Recipe App
 
-A simple recipe app — browse recipes and filter them by category.
+A mazedaar recipe app — 50+ recipes bundled in, plus live search.
 
 ## Features
 
-- Browse recipes by category
-- Search recipes by name
-- See time and servings for every recipe
-- Open a recipe to see its ingredients and steps
-- Favorites stay saved on your device
+- 59 recipes across Chicken, Beef, Seafood, Pasta, Dessert and Vegetarian
+- Pick a category and its recipes show right below it
+- Search your recipes, with live results from TheMealDB on top
+- Servings stepper scales ingredient quantities
+- Tick ingredients off, then cook step by step in cooking mode
+- Surprise tab for a random recipe, favorites stay saved on your device
 
 ## Getting Started
 

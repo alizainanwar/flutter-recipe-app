@@ -59,73 +59,106 @@ void main() {
     Get.reset();
   });
 
-  testWidgets('home shows title and recipes', (tester) async {
+  testWidgets('home shows greeting, headline and 50+ recipes', (tester) async {
     await tester.pumpWidget(const RecipeApp());
     await tester.pumpAndSettle();
-    expect(find.text('What to cook today?'), findsOneWidget);
-    expect(find.text('Chicken Biryani'), findsOneWidget);
-    expect(find.text('Pasta Alfredo'), findsOneWidget);
+    expect(find.text('Ali Zain Anwar'), findsOneWidget);
+    expect(find.text('59 recipes'), findsOneWidget);
+    expect(find.text('Chicken Biryani'), findsWidgets);
   });
 
-  testWidgets('category filter shows only matching recipes', (tester) async {
+  testWidgets('category results show directly below the categories', (
+    tester,
+  ) async {
     await tester.pumpWidget(const RecipeApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Italian'));
+    await tester.tap(find.text('Pasta'));
     await tester.pumpAndSettle();
-    expect(find.text('Pasta Alfredo'), findsOneWidget);
-    expect(find.text('Chicken Biryani'), findsNothing);
+    expect(find.text('8 recipes'), findsOneWidget);
+    expect(find.text('Creamy Alfredo Pasta'), findsOneWidget);
+    expect(find.text('Beef Nihari'), findsNothing);
   });
 
-  testWidgets('search finds live recipes by name', (tester) async {
+  testWidgets('search filters local recipes and dedupes live matches', (
+    tester,
+  ) async {
     await tester.pumpWidget(const RecipeApp());
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'biryani');
     // Live search is debounced (500ms) — let the timer fire, then settle.
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
-    expect(find.text('Chicken Biryani'), findsOneWidget);
-    expect(find.text('Pasta Alfredo'), findsNothing);
+    // 4 local biryanis; the live Chicken Biryani is a duplicate name.
+    expect(find.text('4 recipes'), findsOneWidget);
+    expect(find.text('Chicken Biryani'), findsWidgets);
+    expect(find.text('Creamy Alfredo Pasta'), findsNothing);
   });
 
-  testWidgets('Favorites filter shows only favorited recipes', (tester) async {
+  testWidgets('detail shows facts, servings stepper scales ingredients', (
+    tester,
+  ) async {
     await tester.pumpWidget(const RecipeApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.byIcon(Icons.favorite_border).first);
+    await tester.ensureVisible(find.text('Chicken Biryani').first);
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Favorites'));
+    await tester.tap(find.text('Chicken Biryani').first);
     await tester.pumpAndSettle();
-    expect(find.text('Chicken Biryani'), findsOneWidget);
-    expect(find.text('Pasta Alfredo'), findsNothing);
+    expect(find.text('🧺 Ingredients'), findsOneWidget);
+    expect(find.text('500 g'), findsOneWidget);
+    expect(find.text('4 log'), findsOneWidget);
+    await tester.tap(find.text('+'));
+    await tester.pumpAndSettle();
+    expect(find.text('5 log'), findsOneWidget);
+    expect(find.text('625 g'), findsOneWidget);
   });
 
-  testWidgets('tapping a recipe opens its detail screen', (tester) async {
+  testWidgets('cooking mode walks through the steps', (tester) async {
     await tester.pumpWidget(const RecipeApp());
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Chicken Biryani'));
+    await tester.ensureVisible(find.text('Chicken Biryani').first);
     await tester.pumpAndSettle();
-    expect(find.text('Ingredients'), findsOneWidget);
-    expect(find.text('Steps'), findsOneWidget);
-    expect(find.text('Chicken 500g'), findsOneWidget);
-    expect(
-      find.text('Marinate the chicken with yogurt and spices.'),
-      findsOneWidget,
+    await tester.tap(find.text('Chicken Biryani').first);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('🍳 Cooking mode shuru karo'),
+      300,
     );
-    expect(find.text('45 min'), findsOneWidget);
-    expect(find.text('4 servings'), findsOneWidget);
+    await tester.tap(find.text('🍳 Cooking mode shuru karo'));
+    await tester.pumpAndSettle();
+    expect(find.text('STEP 1 / 5'), findsOneWidget);
+    await tester.tap(find.text('Ho gaya, agla step →'));
+    await tester.pumpAndSettle();
+    expect(find.text('STEP 2 / 5'), findsOneWidget);
   });
 
-  testWidgets('favorite survives a restart', (tester) async {
+  testWidgets('heart saves to the Saved tab and survives a restart', (
+    tester,
+  ) async {
     await tester.pumpWidget(const RecipeApp());
     await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.favorite_border).first);
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
+    await tester.tap(find.text('Saved'));
+    await tester.pumpAndSettle();
+    expect(find.text('Meri pasandeeda ❤️'), findsOneWidget);
+    expect(find.text('Chicken Biryani'), findsOneWidget);
+
     // Restart: a new controller reads the same saved favorites.
     Get.reset();
     Get.put(RecipeController());
     await tester.pumpWidget(const RecipeApp());
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.favorite), findsOneWidget);
-    expect(find.text('Chicken Biryani'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsWidgets);
+  });
+
+  testWidgets('surprise tab shows a recipe and rerolls', (tester) async {
+    await tester.pumpWidget(const RecipeApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Surprise'));
+    await tester.pumpAndSettle();
+    expect(find.text('Qismat azmao 🎲'), findsOneWidget);
+    await tester.tap(find.text('🎲 Ek aur recipe do'));
+    await tester.pumpAndSettle();
+    expect(find.text('🎲 Ek aur recipe do'), findsOneWidget);
   });
 }

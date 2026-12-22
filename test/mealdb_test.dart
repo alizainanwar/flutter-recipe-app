@@ -94,10 +94,7 @@ void main() {
       expect(recipe.name, 'Chicken Biryani');
       expect(recipe.category, 'Indian');
       expect(recipe.ingredients, ['500g Chicken', '2 cups Rice']);
-      expect(
-        recipe.steps,
-        ['Mix the spices.', 'Cook the rice.', 'Serve hot.'],
-      );
+      expect(recipe.steps, ['Mix the spices.', 'Cook the rice.', 'Serve hot.']);
       expect(
         recipe.imageUrl,
         'https://www.themealdb.com/images/media/meals/biryani.jpg',
@@ -143,7 +140,8 @@ void main() {
       expect(c.isSearching.value, isFalse);
       expect(c.liveError.value, isEmpty);
       expect(c.liveResults.length, 1);
-      expect(c.filtered.length, 1);
+      // Local biryanis first; the live duplicate name is deduped away.
+      expect(c.filtered.length, 4);
       expect(c.filtered.first.name, 'Chicken Biryani');
 
       c.setSearchQuery('zzzznothing');
@@ -166,17 +164,17 @@ void main() {
       expect(c.isSearching.value, isFalse);
     });
 
-    test('clearing the query shows the demo list again', () async {
+    test('clearing the query shows the full catalogue again', () async {
       final c = RecipeController(
         mealDbService: _fakeService(),
         debounceDuration: Duration.zero,
       );
       c.setSearchQuery('biryani');
       await Future.delayed(const Duration(milliseconds: 200));
-      expect(c.filtered.length, 1);
+      expect(c.filtered.length, 4);
       c.setSearchQuery('');
       expect(c.liveResults, isEmpty);
-      expect(c.filtered.length, 5);
+      expect(c.filtered.length, 59);
     });
 
     test('a live favorite survives a restart', () async {
@@ -199,10 +197,7 @@ void main() {
       expect(c2.liveFavorites.first.name, 'Chicken Biryani');
       expect(c2.isFavorite('52805'), isTrue);
       c2.toggleFavoritesOnly();
-      expect(
-        c2.filtered.map((r) => r.name),
-        contains('Chicken Biryani'),
-      );
+      expect(c2.filtered.map((r) => r.name), contains('Chicken Biryani'));
 
       // Unfavorite from the saved list removes it.
       c2.toggleFavorite('52805');
@@ -211,9 +206,7 @@ void main() {
     });
   });
 
-  testWidgets('live search shows results with photo and detail', (
-    tester,
-  ) async {
+  testWidgets('live search merges with local results', (tester) async {
     Get.put(
       RecipeController(
         mealDbService: _fakeService(),
@@ -226,14 +219,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 100));
     await tester.pumpAndSettle();
 
-    expect(find.text('Chicken Biryani'), findsOneWidget);
-    expect(find.text('Pasta Alfredo'), findsNothing);
-    expect(find.byType(Image), findsWidgets);
-
-    await tester.tap(find.text('Chicken Biryani'));
-    await tester.pumpAndSettle();
-    expect(find.text('Ingredients'), findsOneWidget);
-    expect(find.text('500g Chicken'), findsOneWidget);
-    expect(find.text('Watch on YouTube'), findsOneWidget);
+    expect(find.text('4 recipes'), findsOneWidget);
+    expect(find.text('Chicken Biryani'), findsWidgets);
+    expect(find.text('Creamy Alfredo Pasta'), findsNothing);
   });
 }

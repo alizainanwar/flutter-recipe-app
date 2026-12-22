@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:get/get.dart';
 import 'package:get_storage/get_storage.dart';
+
+import '../data/recipes_data.dart';
 import '../models/recipe.dart';
 import '../services/mealdb_service.dart';
 
@@ -18,105 +21,28 @@ class RecipeController extends GetxController {
   static const _favoritesKey = 'favorite_recipe_ids';
   static const _liveFavoritesKey = 'favorite_mealdb_recipes';
 
-  final recipes = <Recipe>[
-    const Recipe(
-      id: '1',
-      name: 'Chicken Biryani',
-      category: 'Pakistani',
-      timeMinutes: 45,
-      servings: 4,
-      ingredients: [
-        'Chicken 500g',
-        'Basmati rice 2 cups',
-        'Onions 2',
-        'Yogurt 1 cup',
-      ],
-      steps: [
-        'Marinate the chicken with yogurt and spices.',
-        'Boil the rice until half cooked.',
-        'Layer rice and chicken, then steam on low heat for 20 minutes.',
-      ],
-    ),
-    const Recipe(
-      id: '2',
-      name: 'Pasta Alfredo',
-      category: 'Italian',
-      timeMinutes: 25,
-      servings: 2,
-      ingredients: [
-        'Pasta 250g',
-        'Cream 1 cup',
-        'Parmesan 50g',
-        'Garlic 2 cloves',
-      ],
-      steps: [
-        'Boil the pasta until soft.',
-        'Cook garlic in butter, add cream and parmesan.',
-        'Mix the pasta into the sauce and serve hot.',
-      ],
-    ),
-    const Recipe(
-      id: '3',
-      name: 'Fluffy Pancakes',
-      category: 'Breakfast',
-      timeMinutes: 15,
-      servings: 4,
-      ingredients: ['Flour 1 cup', 'Milk 1 cup', 'Egg 1', 'Sugar 2 tbsp'],
-      steps: [
-        'Mix flour, milk, egg and sugar into a smooth batter.',
-        'Pour small rounds on a hot pan.',
-        'Flip when bubbles appear, serve with honey.',
-      ],
-    ),
-    const Recipe(
-      id: '4',
-      name: 'Caesar Salad',
-      category: 'Salads',
-      timeMinutes: 10,
-      servings: 2,
-      ingredients: [
-        'Romaine lettuce',
-        'Croutons',
-        'Parmesan',
-        'Caesar dressing',
-      ],
-      steps: [
-        'Wash and chop the lettuce.',
-        'Add croutons and parmesan.',
-        'Toss with dressing and serve.',
-      ],
-    ),
-    const Recipe(
-      id: '5',
-      name: 'Beef Tacos',
-      category: 'Mexican',
-      timeMinutes: 20,
-      servings: 4,
-      ingredients: [
-        'Beef mince 400g',
-        'Taco shells 8',
-        'Tomatoes 2',
-        'Cheese 100g',
-      ],
-      steps: [
-        'Cook the mince with taco seasoning.',
-        'Warm the shells.',
-        'Fill with beef, tomatoes and cheese.',
-      ],
-    ),
-  ].obs;
+  /// The bundled catalogue (50+ recipes, works offline).
+  final recipes = buildCatalogue().obs;
 
-  final categories = [
+  final categories = const [
     'All',
-    'Pakistani',
-    'Italian',
-    'Breakfast',
-    'Salads',
-    'Mexican',
+    'Chicken',
+    'Beef',
+    'Seafood',
+    'Pasta',
+    'Dessert',
+    'Vegetarian',
   ];
   final selectedCategory = 'All'.obs;
   final searchQuery = ''.obs;
   final showFavoritesOnly = false.obs;
+
+  /// Bottom nav: 0 Home, 1 Surprise, 2 Saved.
+  final selectedTab = 0.obs;
+
+  /// The recipe shown on the Surprise tab.
+  final randomRecipe = Rxn<Recipe>();
+  final _random = Random();
 
   /// Live search results from TheMealDB (only when a query is active).
   final liveResults = <Recipe>[].obs;
@@ -148,6 +74,7 @@ class RecipeController extends GetxController {
         ),
       );
     }
+    reroll();
   }
 
   @override
@@ -156,26 +83,47 @@ class RecipeController extends GetxController {
     super.onClose();
   }
 
-  /// While a search query is active the list is the live TheMealDB result.
-  /// Otherwise it is the demo list (category + favorites as before).
+  void selectTab(int tab) => selectedTab.value = tab;
+
+  void reroll() {
+    if (recipes.isEmpty) return;
+    var next = recipes[_random.nextInt(recipes.length)];
+    while (recipes.length > 1 && next.id == randomRecipe.value?.id) {
+      next = recipes[_random.nextInt(recipes.length)];
+    }
+    // Keep the heart in sync with the catalogue copy.
+    randomRecipe.value = recipes.firstWhere((r) => r.id == next.id);
+  }
+
+  List<Recipe> get trending => recipes.take(6).toList();
+
+  List<Recipe> get favorites => [
+    ...recipes.where((r) => r.isFavorite),
+    ...liveFavorites,
+  ];
+
+  /// Home list: local catalogue filtered by category, and while searching
+  /// local matches first with live TheMealDB matches appended (deduped by
+  /// name so the same dish never shows twice).
   List<Recipe> get filtered {
-    final query = searchQuery.value.trim();
-    if (query.isNotEmpty) {
-      var list = liveResults.toList();
-      if (showFavoritesOnly.value) {
-        list = list.where((r) => r.isFavorite).toList();
-      }
-      return list;
-    }
+    final query = searchQuery.value.trim().toLowerCase();
     var list = recipes.toList();
-    if (showFavoritesOnly.value) {
-      list = list.where((r) => r.isFavorite).toList();
-      return [...list, ...liveFavorites];
-    }
     if (selectedCategory.value != 'All') {
       list = list.where((r) => r.category == selectedCategory.value).toList();
     }
-    return list;
+    if (query.isEmpty) return list;
+    list = list
+        .where(
+          (r) =>
+              r.name.toLowerCase().contains(query) ||
+              r.area.toLowerCase().contains(query),
+        )
+        .toList();
+    final localNames = list.map((r) => r.name.toLowerCase()).toSet();
+    final live = liveResults
+        .where((r) => !localNames.contains(r.name.toLowerCase()))
+        .toList();
+    return [...list, ...live];
   }
 
   void selectCategory(String category) {
@@ -192,7 +140,11 @@ class RecipeController extends GetxController {
       isSearching.value = false;
       return;
     }
-    _debounce = Timer(debounceDuration, () => _runLiveSearch(trimmed));
+    if (debounceDuration == Duration.zero) {
+      _runLiveSearch(trimmed);
+    } else {
+      _debounce = Timer(debounceDuration, () => _runLiveSearch(trimmed));
+    }
   }
 
   Future<void> _runLiveSearch(String query) async {
@@ -203,9 +155,7 @@ class RecipeController extends GetxController {
       final favoriteIds = liveFavorites.map((r) => r.id).toSet();
       liveResults.assignAll(
         results.map(
-          (r) => favoriteIds.contains(r.id)
-              ? r.copyWith(isFavorite: true)
-              : r,
+          (r) => favoriteIds.contains(r.id) ? r.copyWith(isFavorite: true) : r,
         ),
       );
     } catch (_) {
@@ -227,11 +177,14 @@ class RecipeController extends GetxController {
   }
 
   void toggleFavorite(String id) {
-    final demoIndex = recipes.indexWhere((r) => r.id == id);
-    if (demoIndex != -1) {
-      recipes[demoIndex] = recipes[demoIndex].copyWith(
-        isFavorite: !recipes[demoIndex].isFavorite,
+    final localIndex = recipes.indexWhere((r) => r.id == id);
+    if (localIndex != -1) {
+      recipes[localIndex] = recipes[localIndex].copyWith(
+        isFavorite: !recipes[localIndex].isFavorite,
       );
+      if (randomRecipe.value?.id == id) {
+        randomRecipe.value = recipes[localIndex];
+      }
       _saveFavorites();
       return;
     }
@@ -249,7 +202,7 @@ class RecipeController extends GetxController {
       _saveLiveFavorites();
       return;
     }
-    // A live recipe favorited earlier, now opened from Favorites.
+    // A live recipe favorited earlier, now opened from Saved.
     liveFavorites.removeWhere((r) => r.id == id);
     _saveLiveFavorites();
   }
@@ -266,5 +219,31 @@ class RecipeController extends GetxController {
       _liveFavoritesKey,
       liveFavorites.map((r) => r.toJson()).toList(),
     );
+  }
+}
+
+/// State for one recipe detail screen: servings + ingredient checklist.
+class RecipeDetailController extends GetxController {
+  final Recipe recipe;
+  RecipeDetailController(this.recipe);
+
+  late final servings = (recipe.servings > 0 ? recipe.servings : 2).obs;
+  final checked = <int>{}.obs;
+  final cookStep = 0.obs;
+
+  double get scale =>
+      recipe.servings > 0 ? servings.value / recipe.servings : 1;
+
+  void changeServings(int delta) {
+    final next = servings.value + delta;
+    if (next >= 1 && next <= 20) servings.value = next;
+  }
+
+  void toggleIngredient(int index) {
+    if (checked.contains(index)) {
+      checked.remove(index);
+    } else {
+      checked.add(index);
+    }
   }
 }
